@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 env:
-  GO_VERSION: '1.24'
-  GOLANGCI_LINT_VERSION: 'v1.61'
+  GO_VERSION: '1.25'
+  GOLANGCI_LINT_VERSION: 'v2.6.0'
 
 jobs:
   lint:
@@ -48,7 +48,7 @@ jobs:
         run: make dev
 
       - name: Verify binary works
-        run: ./bin/heimdall version
+        run: ./bin/app version
 
   test:
     name: Test
@@ -142,7 +142,7 @@ jobs:
         with:
           context: .
           push: false
-          tags: heimdall:ci
+          tags: app:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -154,9 +154,9 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: heimdall
+          POSTGRES_USER: app
           POSTGRES_PASSWORD: test_password
-          POSTGRES_DB: heimdall_test
+          POSTGRES_DB: app_test
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -180,31 +180,31 @@ jobs:
 
       - name: Wait for PostgreSQL
         run: |
-          until pg_isready -h localhost -p 5432 -U heimdall; do
+          until pg_isready -h localhost -p 5432 -U app; do
             echo "Waiting for PostgreSQL..."
             sleep 2
           done
 
       - name: Run migrations up
         env:
-          DATABASE_URL: postgres://heimdall:test_password@localhost:5432/heimdall_test?sslmode=disable
-        run: ./bin/heimdall migrate up
+          DATABASE_URL: postgres://app:test_password@localhost:5432/app_test?sslmode=disable
+        run: ./bin/app migrate up
 
       - name: Verify migrations applied
         run: |
-          PGPASSWORD=test_password psql -h localhost -U heimdall -d heimdall_test -c "\dt"
+          PGPASSWORD=test_password psql -h localhost -U app -d app_test -c "\dt"
 
       - name: Run migrations down
         env:
-          DATABASE_URL: postgres://heimdall:test_password@localhost:5432/heimdall_test?sslmode=disable
-        run: ./bin/heimdall migrate down
+          DATABASE_URL: postgres://app:test_password@localhost:5432/app_test?sslmode=disable
+        run: ./bin/app migrate down
 
       - name: Run migrations up again (idempotency check)
         env:
-          DATABASE_URL: postgres://heimdall:test_password@localhost:5432/heimdall_test?sslmode=disable
-        run: ./bin/heimdall migrate up
+          DATABASE_URL: postgres://app:test_password@localhost:5432/app_test?sslmode=disable
+        run: ./bin/app migrate up
 
       - name: Check migration version
         env:
-          DATABASE_URL: postgres://heimdall:test_password@localhost:5432/heimdall_test?sslmode=disable
-        run: ./bin/heimdall migrate version
+          DATABASE_URL: postgres://app:test_password@localhost:5432/app_test?sslmode=disable
+        run: ./bin/app migrate version
